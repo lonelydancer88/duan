@@ -36,8 +36,9 @@
   .badge.repost_comment { background:var(--tag-r); color:#d46b08; }
   .text { font-size:15px; line-height:1.7; white-space:pre-wrap; word-break:break-word; }
   .quote { margin-top:8px; padding:8px 12px; background:#fafafa; border-left:3px solid var(--line);
-    border-radius:6px; font-size:13px; color:var(--sub); white-space:pre-wrap; word-break:break-word; }
+    border-radius:6px; font-size:14px; line-height:1.7; color:var(--sub); white-space:pre-wrap; word-break:break-word; }
   .quote b { color:var(--ink); }
+  .quote .postimg { display:inline-block; vertical-align:middle; margin:4px 4px 4px 0; }
   .imgs { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
   .postimg { max-width:180px; max-height:180px; width:auto; height:auto; border-radius:8px;
     border:1px solid var(--line); cursor:zoom-in; object-fit:cover; }
@@ -141,6 +142,16 @@ function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").repla
 function hl(s, q){ if(!q) return esc(s);
   const re = new RegExp("("+q.replace(/[.*+?^${}()|[]\\]/g,"\\$&")+")","gi");
   return esc(s).replace(re,"<mark>$1</mark>"); }
+function renderRt(s, q){
+  const parts = (s||"").split(/(\[图片\]\s*(?:https?:)?\/\/xqimg\.imedao\.com\/[^\s)\]"<>]+)/g);
+  return parts.map(function(p){
+    const m = p.match(/^\[图片\]\s*((?:https?:)?\/\/xqimg\.imedao\.com\/[^\s)\]"<>]+)$/);
+    if(!m) return hl(p, q);
+    const orig = m[1].replace(/^\/\//, "https://").split("!")[0];
+    const thumb = orig + "!small.jpg";
+    return `<a href="${esc(orig)}" target="_blank" rel="noopener"><img class="postimg" src="${esc(thumb)}" loading="lazy" alt="引用配图" onclick="event.preventDefault();window.open(this.parentNode.href,'_blank')"></a>`;
+  }).join("");
+}
 function fmt(n){ n=n||0; return n>=10000?(n/10000).toFixed(1)+"w":n; }
 function status(msg, isErr){ document.getElementById("status").innerHTML = msg || ""; }
 function offline(){ return location.protocol === "file:"; }
@@ -204,9 +215,8 @@ function paint(rows, total, f, scroll) {
       return `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="postimg" src="${esc(thumb)}" loading="lazy" alt="配图" onclick="event.preventDefault();window.open(this.parentNode.href,'_blank')"></a>`;
     }).join("");
     const rtTitle = r.retweeted_title ? `<b>${esc(r.retweeted_title)}</b><br>` : "";
-    const rtLink = r.retweeted_id ? `<a class="src" href="https://xueqiu.com/${r.retweeted_user?'':'1247347556/'}${r.retweeted_id}" target="_blank" rel="noopener">查看原文 ↗</a>` : "";
-    const quote = (r.class==="repost_comment" && (r.retweeted_text||r.retweeted_title))
-      ? `<div class="quote"><b>转发自 @${esc(r.retweeted_user)}：</b>${rtTitle}${hl((r.retweeted_text||"").slice(0,600), q)} ${rtLink}</div>` : "";
+    const quote = (r.retweeted_text||r.retweeted_title)
+      ? `<div class="quote"><b>转发自 @${esc(r.retweeted_user||"")}：</b>${rtTitle}${renderRt(r.retweeted_text||"", q)}</div>` : "";
     return `<div class="card">
       <div class="meta">${badge}<span>${esc(r.date)}</span>
         ${r.id?('<a class="src" href="https://xueqiu.com/1247347556/'+r.id+'" target="_blank" rel="noopener">雪球原文 ↗</a>'):""}

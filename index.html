@@ -139,7 +139,7 @@ const shardCache = new Map();
 let allPromise = null, loadedAll = null, reqSeq = 0, qTimer = null;
 document.getElementById("total").textContent = MANIFEST.total;
 
-function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 function hl(s, q){ if(!q) return esc(s);
   const re = new RegExp("("+q.replace(/[.*+?^${}()|[]\\]/g,"\\$&")+")","gi");
   return esc(s).replace(re,"<mark>$1</mark>"); }

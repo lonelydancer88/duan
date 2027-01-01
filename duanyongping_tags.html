@@ -146,7 +146,7 @@ function clearAll(doRender=true) {
   document.getElementById('month').value='';
   if(doRender) apply();
 }
-function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function renderRt(s){
   const parts=(s||'').split(/(\[图片\]\s*(?:https?:)?\/\/xqimg\.imedao\.com\/[^\s)\]"<>]+)/g);
   return parts.map(function(p){

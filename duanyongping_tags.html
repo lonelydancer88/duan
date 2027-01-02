@@ -148,20 +148,26 @@ function clearAll(doRender=true) {
   if(doRender) apply();
 }
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-function renderText(s){
-  const parts=(s||'').split(/(\[表情\]\s*(?:https?:)?\/\/assets\.imedao\.com\/ugc\/images\/face\/[^\s)\]"<>]+)/g);
+function renderText(s, imgs){
+  imgs=imgs||[];
+  const parts=(s||'').split(/(\[(?:表情|图片)\]\s*(?:https?:)?\/\/(?:assets\.imedao\.com\/ugc\/images\/face\/|xqimg\.imedao\.com\/)[^\s)\]"<>]+)/g);
   return parts.map(function(p){
-    const m=p.match(/^\[表情\]\s*((?:https?:)?\/\/assets\.imedao\.com\/ugc\/images\/face\/[^\s)\]"<>]+)$/);
+    const m=p.match(/^\[(表情|图片)\]\s*((?:https?:)?\/\/(?:assets\.imedao\.com\/ugc\/images\/face\/|xqimg\.imedao\.com\/)[^\s)\]"<>]+)$/);
     if(!m) return esc(p);
-    const u=m[1].replace(/^\/\//,'https://');
-    return '<img class="emoji" src="'+esc(u)+'" loading="lazy" alt="表情">';
+    const raw=m[2].replace(/^\/\//,'https://');
+    if(m[1]==='表情' || raw.indexOf('assets.imedao.com/')>=0)
+      return '<img class="emoji" src="'+esc(raw)+'" loading="lazy" alt="表情">';
+    const orig=raw.split('!')[0];
+    const bare=orig.replace(/^https?:\/\//,'');
+    if(imgs.some(function(u){ return String(u).replace(/^https?:\/\//,'').split('!')[0]===bare; })) return '';
+    return '<a href="'+esc(orig)+'" target="_blank" rel="noopener"><img class="postimg" src="'+esc(orig+'!small.jpg')+'" loading="lazy" alt="配图"></a>';
   }).join('');
 }
 function renderRt(s){
   const parts=(s||'').split(/(\[图片\]\s*(?:https?:)?\/\/xqimg\.imedao\.com\/[^\s)\]"<>]+)/g);
   return parts.map(function(p){
     const m=p.match(/^\[图片\]\s*((?:https?:)?\/\/xqimg\.imedao\.com\/[^\s)\]"<>]+)$/);
-    if(!m) return renderText(p);
+    if(!m) return renderText(p, []);
     const orig=m[1].replace(/^\/\//,'https://').split('!')[0];
     return '<a href="'+esc(orig)+'" target="_blank" rel="noopener"><img class="postimg" src="'+esc(orig+'!small.jpg')+'" loading="lazy" alt="引用配图"></a>';
   }).join('');
@@ -258,7 +264,7 @@ function paint(rows, total, asc, scroll) {
     const rt=(r.retweeted_text||r.retweeted_title) ? '<div class="rt">转发自 @'+esc(r.retweeted_user||'')+'：'+rtitle+renderRt(r.retweeted_text||'')+' '+rtlink+'</div>' : '';
     const link=r.id ? '<a class="src" href="https://xueqiu.com/1247347556/'+r.id+'" target="_blank" rel="noopener">查看原帖 ↗</a>' : '';
     return ymhead+'<div class="card"><div class="meta"><span class="date">'+esc((r.date||'').slice(0,16))+'</span>'+badges+'</div>'+
-      '<div class="body">'+renderText(r.text||'')+'</div>'+(imgs?'<div class="imgs">'+imgs+'</div>':'')+rt+'<div>'+link+'</div></div>';
+      '<div class="body">'+renderText(r.text||'', r.images||[])+'</div>'+(imgs?'<div class="imgs">'+imgs+'</div>':'')+rt+'<div>'+link+'</div></div>';
   }).join('') : '<div class="empty">这一组条件下没有言论，换个标签试试。</div>';
   document.getElementById('pager').innerHTML=
     '<button class="btn" onclick="go(-1)">← 上一页</button>'+

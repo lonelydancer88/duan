@@ -144,20 +144,27 @@ function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,
 function hl(s, q){ if(!q) return esc(s);
   const re = new RegExp("("+q.replace(/[.*+?^${}()|[]\\]/g,"\\$&")+")","gi");
   return esc(s).replace(re,"<mark>$1</mark>"); }
-function renderText(s, q){
-  const parts = (s||"").split(/(\[表情\]\s*(?:https?:)?\/\/assets\.imedao\.com\/ugc\/images\/face\/[^\s)\]"<>]+)/g);
+function renderText(s, q, imgs){
+  imgs = imgs || [];
+  const parts = (s||"").split(/(\[(?:表情|图片)\]\s*(?:https?:)?\/\/(?:assets\.imedao\.com\/ugc\/images\/face\/|xqimg\.imedao\.com\/)[^\s)\]"<>]+)/g);
   return parts.map(function(p){
-    const m = p.match(/^\[表情\]\s*((?:https?:)?\/\/assets\.imedao\.com\/ugc\/images\/face\/[^\s)\]"<>]+)$/);
+    const m = p.match(/^\[(表情|图片)\]\s*((?:https?:)?\/\/(?:assets\.imedao\.com\/ugc\/images\/face\/|xqimg\.imedao\.com\/)[^\s)\]"<>]+)$/);
     if(!m) return hl(p, q);
-    const u = m[1].replace(/^\/\//, "https://");
-    return `<img class="emoji" src="${esc(u)}" loading="lazy" alt="表情">`;
+    const raw = m[2].replace(/^\/\//, "https://");
+    if(m[1]==="表情" || raw.indexOf("assets.imedao.com/")>=0)
+      return `<img class="emoji" src="${esc(raw)}" loading="lazy" alt="表情">`;
+    const orig = raw.split("!")[0];
+    const bare = orig.replace(/^https?:\/\//, "");
+    // 已在配图区展示的图片不再重复输出链接文本
+    if(imgs.some(function(u){ return String(u).replace(/^https?:\/\//,"").split("!")[0] === bare; })) return "";
+    return `<a href="${esc(orig)}" target="_blank" rel="noopener"><img class="postimg" src="${esc(orig+"!small.jpg")}" loading="lazy" alt="配图" onclick="event.preventDefault();window.open(this.parentNode.href,'_blank')"></a>`;
   }).join("");
 }
 function renderRt(s, q){
   const parts = (s||"").split(/(\[图片\]\s*(?:https?:)?\/\/xqimg\.imedao\.com\/[^\s)\]"<>]+)/g);
   return parts.map(function(p){
     const m = p.match(/^\[图片\]\s*((?:https?:)?\/\/xqimg\.imedao\.com\/[^\s)\]"<>]+)$/);
-    if(!m) return renderText(p, q);
+    if(!m) return renderText(p, q, []);
     const orig = m[1].replace(/^\/\//, "https://").split("!")[0];
     const thumb = orig + "!small.jpg";
     return `<a href="${esc(orig)}" target="_blank" rel="noopener"><img class="postimg" src="${esc(thumb)}" loading="lazy" alt="引用配图" onclick="event.preventDefault();window.open(this.parentNode.href,'_blank')"></a>`;
@@ -234,7 +241,7 @@ function paint(rows, total, f, scroll) {
       <div class="meta">${badge}<span>${esc(r.date)}</span>
         ${r.id?('<a class="src" href="https://xueqiu.com/1247347556/'+r.id+'" target="_blank" rel="noopener">雪球原文 ↗</a>'):""}
         ${r.source?("<span>· "+esc(r.source)+"</span>"):""}</div>
-      <div class="text">${renderText(r.text, q)}</div>${imgs?('<div class="imgs">'+imgs+'</div>'):""}${quote}
+      <div class="text">${renderText(r.text, q, r.images||[])}</div>${imgs?('<div class="imgs">'+imgs+'</div>'):""}${quote}
       <div class="stats"><span>♥ ${fmt(r.like_count)}</span><span>💬 ${fmt(r.reply_count)}</span>
         <span>↻ ${fmt(r.retweet_count)}</span></div>
     </div>`;
